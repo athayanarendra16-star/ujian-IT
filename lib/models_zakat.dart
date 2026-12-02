@@ -3,7 +3,48 @@ import 'package:flutter/material.dart';
 enum JenisPerhitungan {
   zakatPenghasilan,
   zakatEmas,
+  zakatMaal,
   fidyah,
+}
+
+enum FilterRiwayat {
+  semua,
+  zakatPenghasilan,
+  zakatEmas,
+  zakatMaal,
+  fidyah,
+}
+
+extension FilterRiwayatExt on FilterRiwayat {
+  String get label {
+    switch (this) {
+      case FilterRiwayat.semua:
+        return 'Semua';
+      case FilterRiwayat.zakatPenghasilan:
+        return 'Penghasilan';
+      case FilterRiwayat.zakatEmas:
+        return 'Emas';
+      case FilterRiwayat.zakatMaal:
+        return 'Maal';
+      case FilterRiwayat.fidyah:
+        return 'Fidyah';
+    }
+  }
+
+  JenisPerhitungan? get jenisTerkait {
+    switch (this) {
+      case FilterRiwayat.semua:
+        return null;
+      case FilterRiwayat.zakatPenghasilan:
+        return JenisPerhitungan.zakatPenghasilan;
+      case FilterRiwayat.zakatEmas:
+        return JenisPerhitungan.zakatEmas;
+      case FilterRiwayat.zakatMaal:
+        return JenisPerhitungan.zakatMaal;
+      case FilterRiwayat.fidyah:
+        return JenisPerhitungan.fidyah;
+    }
+  }
 }
 
 extension JenisPerhitunganExt on JenisPerhitungan {
@@ -13,6 +54,8 @@ extension JenisPerhitunganExt on JenisPerhitungan {
         return 'Zakat Penghasilan';
       case JenisPerhitungan.zakatEmas:
         return 'Zakat Emas';
+      case JenisPerhitungan.zakatMaal:
+        return 'Zakat Maal / Tabungan';
       case JenisPerhitungan.fidyah:
         return 'Fidyah Puasa';
     }
@@ -24,6 +67,8 @@ extension JenisPerhitunganExt on JenisPerhitungan {
         return '2,5% dari penghasilan bulanan jika mencapai nishab setara 85 gram emas per tahun.';
       case JenisPerhitungan.zakatEmas:
         return '2,5% dari total nilai emas jika kepemilikan mencapai nishab 85 gram.';
+      case JenisPerhitungan.zakatMaal:
+        return '2,5% dari harta bersih (aset dikurangi utang jatuh tempo) yang telah mencapai haul 1 tahun dan nishab 85 gram emas.';
       case JenisPerhitungan.fidyah:
         return 'Jumlah hari puasa yang ditinggalkan dikalikan tarif makan harian.';
     }
@@ -35,6 +80,8 @@ extension JenisPerhitunganExt on JenisPerhitungan {
         return 'Total Penghasilan Bulanan';
       case JenisPerhitungan.zakatEmas:
         return 'Berat Emas';
+      case JenisPerhitungan.zakatMaal:
+        return 'Total Harta / Tabungan / Investasi';
       case JenisPerhitungan.fidyah:
         return 'Jumlah Hari Puasa';
     }
@@ -46,6 +93,8 @@ extension JenisPerhitunganExt on JenisPerhitungan {
         return 'Contoh: 10000000';
       case JenisPerhitungan.zakatEmas:
         return 'Contoh: 90';
+      case JenisPerhitungan.zakatMaal:
+        return 'Contoh: 150000000';
       case JenisPerhitungan.fidyah:
         return 'Contoh: 5';
     }
@@ -54,6 +103,7 @@ extension JenisPerhitunganExt on JenisPerhitungan {
   String get suffixInputUtama {
     switch (this) {
       case JenisPerhitungan.zakatPenghasilan:
+      case JenisPerhitungan.zakatMaal:
         return 'Rp';
       case JenisPerhitungan.zakatEmas:
         return 'gram';
@@ -66,6 +116,7 @@ extension JenisPerhitunganExt on JenisPerhitungan {
     switch (this) {
       case JenisPerhitungan.zakatPenghasilan:
       case JenisPerhitungan.zakatEmas:
+      case JenisPerhitungan.zakatMaal:
         return 'Harga Emas per Gram';
       case JenisPerhitungan.fidyah:
         return 'Tarif Makan per Hari';
@@ -76,6 +127,7 @@ extension JenisPerhitunganExt on JenisPerhitungan {
     switch (this) {
       case JenisPerhitungan.zakatPenghasilan:
       case JenisPerhitungan.zakatEmas:
+      case JenisPerhitungan.zakatMaal:
         return 'Contoh: 1400000';
       case JenisPerhitungan.fidyah:
         return 'Contoh: 45000';
@@ -86,6 +138,7 @@ extension JenisPerhitunganExt on JenisPerhitungan {
     switch (this) {
       case JenisPerhitungan.zakatPenghasilan:
       case JenisPerhitungan.zakatEmas:
+      case JenisPerhitungan.zakatMaal:
         return 'Rp/gr';
       case JenisPerhitungan.fidyah:
         return 'Rp/hari';
@@ -96,10 +149,19 @@ extension JenisPerhitunganExt on JenisPerhitungan {
     switch (this) {
       case JenisPerhitungan.zakatPenghasilan:
       case JenisPerhitungan.zakatEmas:
+      case JenisPerhitungan.zakatMaal:
         return '1400000';
       case JenisPerhitungan.fidyah:
         return '45000';
     }
+  }
+
+  bool get pakaiInputKetiga {
+    return this == JenisPerhitungan.zakatMaal;
+  }
+
+  bool get pakaiSwitchHaul {
+    return this == JenisPerhitungan.zakatMaal;
   }
 
   bool get inputUtamaBolehDesimal {
@@ -112,10 +174,22 @@ extension JenisPerhitunganExt on JenisPerhitungan {
         return Icons.account_balance_wallet_outlined;
       case JenisPerhitungan.zakatEmas:
         return Icons.workspace_premium_outlined;
+      case JenisPerhitungan.zakatMaal:
+        return Icons.savings_outlined;
       case JenisPerhitungan.fidyah:
         return Icons.restaurant_outlined;
     }
   }
+}
+
+class RincianBaris {
+  final String label;
+  final String nilai;
+
+  const RincianBaris({
+    required this.label,
+    required this.nilai,
+  });
 }
 
 class RiwayatItem {
@@ -126,6 +200,7 @@ class RiwayatItem {
   final String statusKewajiban;
   final bool wajibBayar;
   final DateTime waktu;
+  final List<RincianBaris> rincian;
 
   const RiwayatItem({
     required this.id,
@@ -135,6 +210,7 @@ class RiwayatItem {
     required this.statusKewajiban,
     required this.wajibBayar,
     required this.waktu,
+    required this.rincian,
   });
 }
 
@@ -143,20 +219,28 @@ class HasilKalkulasi {
   final String status;
   final bool wajibBayar;
   final String ringkasanInput;
+  final List<RincianBaris> rincian;
 
   const HasilKalkulasi({
     required this.nominal,
     required this.status,
     required this.wajibBayar,
     required this.ringkasanInput,
+    required this.rincian,
   });
 }
 
 class RiwayatStore {
   static final List<RiwayatItem> items = [];
 
-  static double get totalNominal {
-    return items.fold(0.0, (sum, item) => sum + item.nominalHasil);
+  static List<RiwayatItem> byFilter(FilterRiwayat filter) {
+    final target = filter.jenisTerkait;
+    if (target == null) return List.unmodifiable(items);
+    return List.unmodifiable(items.where((item) => item.jenis == target));
+  }
+
+  static double totalByFilter(FilterRiwayat filter) {
+    return byFilter(filter).fold(0.0, (sum, item) => sum + item.nominalHasil);
   }
 
   static void tambah(RiwayatItem item) {
@@ -207,6 +291,8 @@ HasilKalkulasi hitungZakat({
   required JenisPerhitungan jenis,
   required double nilaiUtama,
   required double nilaiKedua,
+  double nilaiKetiga = 0,
+  bool terpenuhiHaul = true,
 }) {
   const double nishabGram = 85.0;
   const double tarif = 0.025;
@@ -220,15 +306,31 @@ HasilKalkulasi hitungZakat({
         nominal: nominal,
         wajibBayar: wajib,
         status: wajib
-            ? 'Wajib Zakat (Nishab ${formatRupiah(nishabBulanan)}/bln)'
-            : 'Belum Wajib Zakat (Nishab ${formatRupiah(nishabBulanan)}/bln)',
+            ? 'Wajib Zakat (Mencapai nishab bulanan)'
+            : 'Belum Wajib Zakat (Di bawah nishab bulanan)',
         ringkasanInput:
             'Penghasilan ${formatRupiah(nilaiUtama)} | Emas ${formatRupiah(nilaiKedua)}/gr',
+        rincian: [
+          RincianBaris(
+            label: 'Penghasilan Bulanan',
+            nilai: formatRupiah(nilaiUtama),
+          ),
+          RincianBaris(
+            label: 'Nishab Bulanan (85 gr / 12)',
+            nilai: formatRupiah(nishabBulanan),
+          ),
+          RincianBaris(
+            label: 'Tarif Zakat',
+            nilai: '2,5%',
+          ),
+        ],
       );
 
     case JenisPerhitungan.zakatEmas:
+      final nishabRupiah = nishabGram * nilaiKedua;
+      final nilaiEmas = nilaiUtama * nilaiKedua;
       final wajib = nilaiUtama >= nishabGram;
-      final nominal = wajib ? (nilaiUtama * nilaiKedua) * tarif : 0.0;
+      final nominal = wajib ? nilaiEmas * tarif : 0.0;
       return HasilKalkulasi(
         nominal: nominal,
         wajibBayar: wajib,
@@ -237,6 +339,74 @@ HasilKalkulasi hitungZakat({
             : 'Belum Wajib Zakat (Kurang dari 85 gram)',
         ringkasanInput:
             'Berat ${formatGram(nilaiUtama)} | Harga ${formatRupiah(nilaiKedua)}/gr',
+        rincian: [
+          RincianBaris(
+            label: 'Berat Emas',
+            nilai: formatGram(nilaiUtama),
+          ),
+          RincianBaris(
+            label: 'Nilai Total Emas',
+            nilai: formatRupiah(nilaiEmas),
+          ),
+          RincianBaris(
+            label: 'Nishab (85 gram)',
+            nilai: formatRupiah(nishabRupiah),
+          ),
+          RincianBaris(
+            label: 'Tarif Zakat',
+            nilai: '2,5%',
+          ),
+        ],
+      );
+
+    case JenisPerhitungan.zakatMaal:
+      final nishabTahunan = nishabGram * nilaiKedua;
+      final hartaBersih = (nilaiUtama - nilaiKetiga).clamp(0.0, double.infinity);
+      final cukupNishab = hartaBersih >= nishabTahunan;
+      final wajib = cukupNishab && terpenuhiHaul;
+      final nominal = wajib ? hartaBersih * tarif : 0.0;
+
+      String statusText;
+      if (!terpenuhiHaul) {
+        statusText = 'Belum Wajib Zakat (Haul 1 tahun belum terpenuhi)';
+      } else if (!cukupNishab) {
+        statusText = 'Belum Wajib Zakat (Harta bersih di bawah nishab)';
+      } else {
+        statusText = 'Wajib Zakat Maal (Nishab & haul terpenuhi)';
+      }
+
+      return HasilKalkulasi(
+        nominal: nominal,
+        wajibBayar: wajib,
+        status: statusText,
+        ringkasanInput:
+            'Bersih ${formatRupiah(hartaBersih)} | Haul ${terpenuhiHaul ? "Ya" : "Tidak"}',
+        rincian: [
+          RincianBaris(
+            label: 'Total Harta / Tabungan',
+            nilai: formatRupiah(nilaiUtama),
+          ),
+          RincianBaris(
+            label: 'Utang Jatuh Tempo',
+            nilai: formatRupiah(nilaiKetiga),
+          ),
+          RincianBaris(
+            label: 'Harta Bersih',
+            nilai: formatRupiah(hartaBersih),
+          ),
+          RincianBaris(
+            label: 'Nishab Tahunan (85 gr)',
+            nilai: formatRupiah(nishabTahunan),
+          ),
+          RincianBaris(
+            label: 'Status Haul (1 Tahun)',
+            nilai: terpenuhiHaul ? 'Terpenuhi' : 'Belum Terpenuhi',
+          ),
+          RincianBaris(
+            label: 'Tarif Zakat',
+            nilai: '2,5%',
+          ),
+        ],
       );
 
     case JenisPerhitungan.fidyah:
@@ -247,6 +417,16 @@ HasilKalkulasi hitungZakat({
         wajibBayar: true,
         status: 'Wajib Fidyah ($hari hari)',
         ringkasanInput: '$hari hari x ${formatRupiah(nilaiKedua)}/hari',
+        rincian: [
+          RincianBaris(
+            label: 'Jumlah Hari Puasa',
+            nilai: '$hari hari',
+          ),
+          RincianBaris(
+            label: 'Tarif Makan per Hari',
+            nilai: formatRupiah(nilaiKedua),
+          ),
+        ],
       );
   }
 }

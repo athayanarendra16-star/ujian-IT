@@ -15,7 +15,9 @@ class _InputZakatScreenState extends State<InputZakatScreen> {
   final _formKey = GlobalKey<FormState>();
   final _utamaController = TextEditingController();
   final _keduaController = TextEditingController();
+  final _ketigaController = TextEditingController(text: '0');
 
+  bool _terpenuhiHaul = true;
   HasilKalkulasi? _hasil;
 
   @override
@@ -28,6 +30,7 @@ class _InputZakatScreenState extends State<InputZakatScreen> {
   void dispose() {
     _utamaController.dispose();
     _keduaController.dispose();
+    _ketigaController.dispose();
     super.dispose();
   }
 
@@ -67,6 +70,20 @@ class _InputZakatScreenState extends State<InputZakatScreen> {
     return null;
   }
 
+  String? _validasiKetiga(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Utang jatuh tempo wajib diisi (0 jika tidak ada)';
+    }
+    final angka = _parseAngka(value);
+    if (angka == null || angka.isNaN || angka.isInfinite) {
+      return 'Masukkan angka yang valid';
+    }
+    if (angka < 0) {
+      return 'Utang jatuh tempo tidak boleh negatif';
+    }
+    return null;
+  }
+
   void _hitungDanSimpan() {
     FocusScope.of(context).unfocus();
     final valid = _formKey.currentState?.validate() ?? false;
@@ -74,11 +91,16 @@ class _InputZakatScreenState extends State<InputZakatScreen> {
 
     final nilaiUtama = _parseAngka(_utamaController.text)!;
     final nilaiKedua = _parseAngka(_keduaController.text)!;
+    final nilaiKetiga = widget.jenis.pakaiInputKetiga
+        ? (_parseAngka(_ketigaController.text) ?? 0.0)
+        : 0.0;
 
     final hasil = hitungZakat(
       jenis: widget.jenis,
       nilaiUtama: nilaiUtama,
       nilaiKedua: nilaiKedua,
+      nilaiKetiga: nilaiKetiga,
+      terpenuhiHaul: _terpenuhiHaul,
     );
 
     RiwayatStore.tambah(
@@ -90,6 +112,7 @@ class _InputZakatScreenState extends State<InputZakatScreen> {
         statusKewajiban: hasil.status,
         wajibBayar: hasil.wajibBayar,
         waktu: DateTime.now(),
+        rincian: hasil.rincian,
       ),
     );
 
@@ -102,8 +125,10 @@ class _InputZakatScreenState extends State<InputZakatScreen> {
     FocusScope.of(context).unfocus();
     _utamaController.clear();
     _keduaController.text = widget.jenis.nilaiDefaultKedua;
+    _ketigaController.text = '0';
     _formKey.currentState?.reset();
     setState(() {
+      _terpenuhiHaul = true;
       _hasil = null;
     });
   }
@@ -152,6 +177,22 @@ class _InputZakatScreenState extends State<InputZakatScreen> {
                 ),
                 validator: _validasiUtama,
               ),
+              if (widget.jenis.pakaiInputKetiga) ...[
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _ketigaController,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                  ],
+                  decoration: const InputDecoration(
+                    labelText: 'Utang Jatuh Tempo',
+                    hintText: 'Contoh: 0',
+                    suffixText: 'Rp',
+                  ),
+                  validator: _validasiKetiga,
+                ),
+              ],
               const SizedBox(height: 16),
               TextFormField(
                 controller: _keduaController,
@@ -166,6 +207,32 @@ class _InputZakatScreenState extends State<InputZakatScreen> {
                 ),
                 validator: _validasiKedua,
               ),
+              if (widget.jenis.pakaiSwitchHaul) ...[
+                const SizedBox(height: 14),
+                Container(
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: colorScheme.outlineVariant),
+                  ),
+                  child: SwitchListTile(
+                    title: const Text(
+                      'Sudah Mencapai Haul (1 Tahun)',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: const Text(
+                      'Kepemilikan harta telah bertahan selama 1 tahun hijriah.',
+                      style: TextStyle(fontSize: 11),
+                    ),
+                    value: _terpenuhiHaul,
+                    onChanged: (val) {
+                      setState(() {
+                        _terpenuhiHaul = val;
+                      });
+                    },
+                  ),
+                ),
+              ],
               const SizedBox(height: 24),
               Row(
                 children: [
@@ -210,9 +277,11 @@ class _InputZakatScreenState extends State<InputZakatScreen> {
                     border: Border.all(color: colorScheme.primary),
                   ),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
                         'Hasil Perhitungan',
+                        textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -222,6 +291,7 @@ class _InputZakatScreenState extends State<InputZakatScreen> {
                       const SizedBox(height: 6),
                       Text(
                         formatRupiah(_hasil!.nominal),
+                        textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.w800,
@@ -237,9 +307,46 @@ class _InputZakatScreenState extends State<InputZakatScreen> {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const Divider(height: 24),
+                      const Text(
+                        'Rincian Perhitungan',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      ..._hasil!.rincian.map(
+                        (baris) => Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  baris.label,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Text(
+                                baris.nilai,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
                       Text(
                         'Tersimpan otomatis ke riwayat.',
+                        textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 11,
                           color: colorScheme.onSurfaceVariant,

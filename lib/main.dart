@@ -40,6 +40,8 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  FilterRiwayat _filterAktif = FilterRiwayat.semua;
+
   Future<void> _bukaForm(JenisPerhitungan jenis) async {
     await Navigator.of(context).push(
       MaterialPageRoute(
@@ -71,6 +73,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (yakin == true) {
       setState(() {
         RiwayatStore.hapusSemua();
+        _filterAktif = FilterRiwayat.semua;
       });
     }
   }
@@ -78,7 +81,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final riwayat = RiwayatStore.items;
+    final daftarTampil = RiwayatStore.byFilter(_filterAktif);
+    final totalTampil = RiwayatStore.totalByFilter(_filterAktif);
 
     return Scaffold(
       appBar: AppBar(
@@ -171,12 +175,12 @@ class _HomeScreenState extends State<HomeScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Riwayat Perhitungan (${riwayat.length})',
+                'Riwayat Perhitungan (${daftarTampil.length})',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
               ),
-              if (riwayat.isNotEmpty)
+              if (RiwayatStore.items.isNotEmpty)
                 TextButton.icon(
                   onPressed: _konfirmasiHapusSemua,
                   icon: const Icon(Icons.delete_sweep_outlined, size: 18),
@@ -184,8 +188,29 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
             ],
           ),
-          if (riwayat.isNotEmpty) ...[
+          if (RiwayatStore.items.isNotEmpty) ...[
             const SizedBox(height: 8),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: FilterRiwayat.values.map((filter) {
+                  final terpilih = _filterAktif == filter;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(filter.label),
+                      selected: terpilih,
+                      onSelected: (_) {
+                        setState(() {
+                          _filterAktif = filter;
+                        });
+                      },
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+            const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
@@ -195,12 +220,12 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Total Nominal Riwayat',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                  Text(
+                    'Total (${_filterAktif.label})',
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                   ),
                   Text(
-                    formatRupiah(RiwayatStore.totalNominal),
+                    formatRupiah(totalTampil),
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
@@ -212,7 +237,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
           const SizedBox(height: 12),
-          if (riwayat.isEmpty)
+          if (daftarTampil.isEmpty)
             Container(
               padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 20),
               decoration: BoxDecoration(
@@ -228,9 +253,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     color: colorScheme.onSurfaceVariant,
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'Belum ada riwayat perhitungan',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                  Text(
+                    RiwayatStore.items.isEmpty
+                        ? 'Belum ada riwayat perhitungan'
+                        : 'Tidak ada riwayat untuk filter ${_filterAktif.label}',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -245,7 +272,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             )
           else
-            ...riwayat.map(
+            ...daftarTampil.map(
               (item) => Card(
                 elevation: 0,
                 margin: const EdgeInsets.only(bottom: 10),
@@ -306,6 +333,44 @@ class _HomeScreenState extends State<HomeScreen> {
                           color: colorScheme.onSurfaceVariant,
                         ),
                       ),
+                      if (item.rincian.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: colorScheme.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Column(
+                            children: item.rincian
+                                .map(
+                                  (r) => Padding(
+                                    padding: const EdgeInsets.symmetric(vertical: 2),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          r.label,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: colorScheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                        Text(
+                                          r.nilai,
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                        ),
+                      ],
                       const Divider(height: 16),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
